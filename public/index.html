@@ -11,5 +11,12 @@ article:first-child{background:#ceeee1;border-color:#ceeee1}article b{display:bl
 .row{display:grid;grid-template-columns:2fr 1fr 1fr auto;gap:14px;align-items:center;background:white;padding:20px;border-bottom:1px solid #edf1f0}
 small{color:#547071;display:block;margin:4px 0}select,button{border:0;border-radius:8px;padding:12px;font:inherit;cursor:pointer}
 button{background:#096658;color:white;font-weight:600}button:hover{background:#064d43}button:disabled{opacity:.45;cursor:default}
+.actions,.movement{display:flex;align-items:center;gap:8px}
+.actions input{font:inherit;width:70px;padding:10px 6px;border:1px solid #9eb8b2;border-radius:8px}
+.secondary{background:#e2efeb;color:#165146}.secondary:hover{background:#cce3db}
+.movement{padding:14px 18px;background:white;border-bottom:1px solid #edf1f0;justify-content:space-between}
+.movement span{margin-left:auto;margin-right:14px;font-size:14px}
+[role=status]{color:#126454;font-weight:600}
+@media(max-width:800px){.actions{grid-column:1/-1}.row{grid-template-columns:2fr 1fr 1fr}.movement{flex-wrap:wrap}.movement div{width:100%}.movement span{margin-left:0}}
 @media(max-width:620px){.row{grid-template-columns:1fr 1fr}article{padding:14px}section{gap:8px}h1{font-size:26px}}
 </style><div id="root"></div><script src="/app.js"></script></html>

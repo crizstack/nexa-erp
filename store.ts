@@ -10,6 +10,22 @@ export function createStore(path = ':memory:') {
       id INTEGER PRIMARY KEY, shop TEXT, sku TEXT, qty INTEGER, cents INTEGER,
       created TEXT DEFAULT CURRENT_TIMESTAMP);
   `)
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS movements(
+      id INTEGER PRIMARY KEY, shop TEXT NOT NULL, sku TEXT NOT NULL,
+      units INTEGER NOT NULL, cents INTEGER NOT NULL, created TEXT DEFAULT CURRENT_TIMESTAMP);
+    CREATE INDEX IF NOT EXISTS by_shop ON movements(shop,id DESC);
+    BEGIN IMMEDIATE;
+    INSERT INTO movements(shop,sku,units,cents,created)
+      SELECT shop,sku,-qty,cents,created FROM sales
+      WHERE NOT EXISTS (SELECT 1 FROM movements) ORDER BY id;
+    CREATE TRIGGER IF NOT EXISTS record_sale AFTER INSERT ON sales
+      BEGIN
+        INSERT INTO movements(shop,sku,units,cents,created)
+        VALUES(NEW.shop,NEW.sku,-NEW.qty,NEW.cents,NEW.created);
+      END;
+    COMMIT;
+  `)
   const seed = db.prepare('INSERT OR IGNORE INTO products VALUES (?, ?, ?, ?, ?)')
   for (const shop of ['centro', 'laranjal']) {
     seed.run(shop, '01', 'Shampoo hidratante', 12, 3790)
@@ -19,8 +35,26 @@ export function createStore(path = ':memory:') {
   return {
     report(shop: string) {
       return {
+        movements: db.prepare(`SELECT m.id,p.name,m.units,m.cents,m.created
+          FROM movements m JOIN products p ON p.shop=m.shop AND p.sku=m.sku
+          WHERE m.shop=? ORDER BY m.id DESC LIMIT 10`).all(shop),
         products: db.prepare('SELECT * FROM products WHERE shop=? ORDER BY sku').all(shop),
         total: db.prepare('SELECT coalesce(sum(cents),0) AS revenue FROM sales WHERE shop=?').get(shop)?.revenue
+      }
+    },
+    restock(shop: string, sku: string, qty: number) {
+      if (!Number.isSafeInteger(qty) || qty < 1 || qty > 9999) throw Error('Quantidade inválida')
+      db.exec('BEGIN IMMEDIATE')
+      try {
+        const result = db.prepare('UPDATE products SET stock=stock+? WHERE shop=? AND sku=?')
+          .run(qty,shop,sku)
+        if (!result.changes) throw Error('Produto indisponível')
+        db.prepare('INSERT INTO movements(shop,sku,units,cents) VALUES(?,?,?,0)')
+          .run(shop,sku,qty)
+        db.exec('COMMIT')
+      } catch (err) {
+        db.exec('ROLLBACK')
+        throw err
       }
     },
     sell(shop: string, sku: string, qty: number) {

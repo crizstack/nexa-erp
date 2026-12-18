@@ -21,9 +21,11 @@ createServer(async (req, res) => {
         body += chunk
         if (body.length > 1024) return res.writeHead(413).end('{}')
       }
-      const {sku, qty} = JSON.parse(body)
+      const {sku, qty, action = 'sell'} = JSON.parse(body)
       if (typeof sku !== 'string') throw Error('Produto inválido')
-      store.sell(shop, sku, qty)
+      if (action === 'restock') store.restock(shop, sku, qty)
+      else if (action === 'sell') store.sell(shop, sku, qty)
+      else throw Error('Operação inválida')
     } else if (req.method !== 'GET') return res.writeHead(405).end('{}')
     res.end(JSON.stringify(store.report(shop)))
   } catch (err) {
